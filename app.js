@@ -3,10 +3,10 @@ import { maakStore, isGedeeld, isKapot } from "./store.js";
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
-const PRESETS = { kolf: [35, 70, 105, 140, 175], kunst: [35, 70, 105, 140, 175], kolfL: [20, 40, 60], kolfR: [20, 40, 60] };
+const PRESETS = { kolf: [35, 70, 105, 140, 175], kunst: [35, 70, 105, 140, 165], kolfL: [20, 40, 60], kolfR: [20, 40, 60] };
 const DAGEN_ZICHTBAAR_START = 7;
 const DAG = 864e5;
-const APP_VERSIE = "62";
+const APP_VERSIE = "63";
 
 // ---------- opslag van voorkeuren ----------
 const ls = {
@@ -424,6 +424,21 @@ function kies(tekst, knoppen) {
     };
     dlg.showModal();
   });
+}
+
+// ---------- eenmalige correctie: 175 wordt 165 ----------
+// De snelkeuze 175 bij kunstvoeding klopte niet: een fles van 150 ml water met 5 schepjes is
+// 165 ml. Kunstvoeding van precies 175 ml sinds die knop er kwam (3 november 2026) wordt
+// 165 ml. Eén keer per telefoon per gezin, en pas met de gegevens van de server, niet uit de
+// cache. Doet de andere telefoon het ook, dan schrijft die hetzelfde nog eens: onschuldig.
+const CORRECTIE_175 = { van: 175, naar: 165, sinds: new Date(2026, 10, 3).getTime() };
+function corrigeer175(lijst, meta) {
+  const sleutel = "correctie175:" + gezin;
+  if (!store || !gezin || ls.get(sleutel) || meta?.uitCache) return;
+  ls.set(sleutel, true);
+  const fout = lijst.filter((v) => isVoeding(v) && v.tijd >= CORRECTIE_175.sinds && getal(v.kunst) === CORRECTIE_175.van);
+  for (const v of fout) store.update(v.id, { kunst: CORRECTIE_175.naar });
+  if (fout.length) toast(`${fout.length} ${fout.length === 1 ? "fles" : "flessen"} van 175 ml aangepast naar 165 ml`);
 }
 
 // ---------- toast ----------
@@ -2750,6 +2765,7 @@ async function start() {
       laatsteMeta = meta;
       zetSync(meta);
       renderAlles();
+      corrigeer175(lijst, meta);
     },
     (fout) => {
       // De store probeert het zelf opnieuw; het bolletje laat zien dat het nog niet lukt.
