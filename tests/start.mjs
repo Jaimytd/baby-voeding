@@ -89,7 +89,7 @@ ok("zonder thema gewone tekst", (await p.$eval("#leeftijd", (e) => getComputedSt
 
 // Streef kiezen vanaf het startscherm: tik op de cel "bij 4 u".
 await p.click("#v-streef");
-ok("streefvenster open met 4 u en 175 ml gekozen", (await p.$eval("#dlg-streef", (d) => d.open)) && (await tekst(p, "#streef-uren .pil.gekozen")) === "4 u" && (await tekst(p, "#streef-mls .pil.gekozen")) === "175 ml");
+ok("streefvenster open met 4 u en 165 ml gekozen", (await p.$eval("#dlg-streef", (d) => d.open)) && (await tekst(p, "#streef-uren .pil.gekozen")) === "4 u" && (await tekst(p, "#streef-mls .pil.gekozen")) === "165 ml");
 await p.click('#streef-uren [data-uur="3.5"]');
 await p.click('#streef-mls [data-ml="140"]');
 await p.click("#dlg-streef button[value=sluit]");

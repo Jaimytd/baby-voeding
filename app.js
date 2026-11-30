@@ -6,7 +6,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const PRESETS = { kolf: [35, 70, 105, 140, 175], kunst: [35, 70, 105, 140, 165], kolfL: [20, 40, 60], kolfR: [20, 40, 60] };
 const DAGEN_ZICHTBAAR_START = 7;
 const DAG = 864e5;
-const APP_VERSIE = "63";
+const APP_VERSIE = "64";
 
 // ---------- opslag van voorkeuren ----------
 const ls = {
@@ -467,9 +467,9 @@ let gezin = ls.get("gezin", "");
 let periode = ls.get("periode", 14);
 let kind = ls.get("kind", {});  // { kind, geboortedatum }, gedeeld via de database
 // Streefwaarden (per telefoon): waar jullie naartoe werken. Subtiel zichtbaar bij de cijfers.
-let streef = { uur: 4, ml: 175, ...ls.get("streef", {}) };
+let streef = { uur: 4, ml: 165, ...ls.get("streef", {}) };
 const streefUur = () => Math.min(8, Math.max(1, Number(streef.uur) || 4));
-const streefMl = () => Math.min(400, Math.max(30, Number(streef.ml) || 175));
+const streefMl = () => Math.min(400, Math.max(30, Number(streef.ml) || 165));
 // Met 5 minuten speling: vanaf 3 u 55 telt een pauze als 4 uur gehaald. Die minuten zijn
 // afrondings- en registratieruis, geen gemiste doel.
 const STREEF_SPELING = 5;
@@ -2306,7 +2306,7 @@ const zetKiezer = (id, waarde) => { const inp = $("#" + id); inp.value = waarde;
 // het met een paar tikken; het wordt gedeeld via het gezinsdocument, zodat beide telefoons
 // hetzelfde doel tonen. Andere waarden kunnen via Instellingen.
 const STREEF_UREN = [2.5, 3, 3.5, 4, 4.5, 5];
-const STREEF_MLS = [105, 140, 175, 210, 245, 280];
+const STREEF_MLS = [105, 140, 165, 210, 245, 280];
 function zetStreef(deel, delen = true) {
   const nieuw = { ...streef, ...deel };
   if (nieuw.uur === streef.uur && nieuw.ml === streef.ml) return;

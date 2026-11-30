@@ -1,4 +1,4 @@
-// Streefwaarden (4 uur, 175 ml) en het bewerkvenster met tijd groot en datum klein.
+// Streefwaarden (4 uur, 165 ml) en het bewerkvenster met tijd groot en datum klein.
 import { launch, telefoon, ok, eind, tekst, zichtbaar, fles, luier, op, zetKind, zetTijd, tijdWaarde } from "./helper.mjs";
 
 const b = await launch();
@@ -15,9 +15,9 @@ await zetKind(G, "Noor", "2026-08-15");
 let { p, ctx } = await telefoon(b, { gezin: G, datum: `${D}T12:00:00+01:00`, opslag: { onderdelen: { borst: false, kolven: false } }, fouten });
 await p.waitForTimeout(500);
 
-// Snelkeuzes: 175 erbij, met een stipje als streefdoel.
+// Snelkeuzes: 165 erbij, met een stipje als streefdoel.
 const chips = await p.$$eval('.soort[data-soort=kunst] .chips .pil', (x) => x.map((c) => c.textContent + (c.classList.contains("streef") ? "*" : "")));
-ok("snelkeuzes 35, 70, 105, 140, 175, zonder stip", chips.join(",") === "35,70,105,140,175", chips.join(","));
+ok("snelkeuzes 35, 70, 105, 140, 165, zonder stip", chips.join(",") === "35,70,105,140,165", chips.join(","));
 
 // Ritme-regel toont streef.
 ok("bovenaan: gemiddeld met streef 4 u", (await tekst(p, "#v-gem small")) === "streef 4 u", await tekst(p, "#v-gem"));
@@ -33,7 +33,7 @@ ok("bovenaan: gemiddeld met streef 4 u", (await tekst(p, "#v-gem small")) === "s
 await p.click(".tabbar [data-tab=overzicht]");
 await p.waitForTimeout(400);
 const blik = await tekst(p, "#gisteren");
-ok("gisteren: gem. 100 ml · streef 175 (niet gehaald)", /gem\. 100 ml\s*streef 175/.test(blik), blik);
+ok("gisteren: gem. 100 ml · streef 165 (niet gehaald)", /gem\. 100 ml\s*streef 165/.test(blik), blik);
 ok("gisteren: tussen flessen 3 u 00, streef 4 u", /3 u 00\s*tussen flessen\s*kortste 3 u 00\s*streef 4 u/.test(blik), blik);
 ok("streef niet groen", (await p.$$eval("#gisteren .streef.gehaald", (x) => x.length)) === 0);
 {
@@ -45,12 +45,12 @@ ok("luiers: poep als bruin deel met aantal erin", /met poep/.test(await tekst(p,
 ok("dagritme onder Meer", await p.$eval("#g-ritme", (e) => e.closest("#meer") !== null));
 // Grafieken: streeflijn bij pauze en per fles.
 ok("pauzegrafiek: streeflijn 4 u", Boolean(await p.$("#g-pauze .streeflijn")) && /streef 4 u/.test(await tekst(p, "#g-pauze")));
-ok("grafiek per fles met streef 175", /Per fles/.test(await tekst(p, "#g-perfles")) && /175 ml/.test(await tekst(p, "#g-perfles")) && Boolean(await p.$("#g-perfles .streeflijn")));
+ok("grafiek per fles met streef 165", /Per fles/.test(await tekst(p, "#g-perfles")) && /165 ml/.test(await tekst(p, "#g-perfles")) && Boolean(await p.$("#g-perfles .streeflijn")));
 await (await p.$("#g-perfles")).screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/s-perfles.png" : "/dev/null" }).catch(() => {});
 
 // Streef aanpassen in Instellingen.
 await p.click("#knop-instellingen");
-ok("instellingen: streef 4 en 175 ingevuld", (await p.inputValue("#i-streef-uur")) === "4" && (await p.inputValue("#i-streef-ml")) === "175");
+ok("instellingen: streef 4 en 165 ingevuld", (await p.inputValue("#i-streef-uur")) === "4" && (await p.inputValue("#i-streef-ml")) === "165");
 await p.fill("#i-streef-uur", "3");
 await p.fill("#i-streef-ml", "100");
 await p.click("#dlg-instellingen button[value=sluit]");
@@ -62,7 +62,7 @@ await p.waitForSelector("#sync.ok");
 await p.click("#knop-instellingen");
 ok("streef blijft bewaard na herladen", (await p.inputValue("#i-streef-uur")) === "3" && (await p.inputValue("#i-streef-ml")) === "100");
 await p.fill("#i-streef-uur", "4");
-await p.fill("#i-streef-ml", "175");
+await p.fill("#i-streef-ml", "165");
 await p.click("#dlg-instellingen button[value=sluit]");
 await p.click(".tabbar [data-tab=registreren]");
 
