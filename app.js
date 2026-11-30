@@ -6,7 +6,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const PRESETS = { kolf: [35, 70, 105, 140, 175], kunst: [35, 70, 105, 140, 165], kolfL: [20, 40, 60], kolfR: [20, 40, 60] };
 const DAGEN_ZICHTBAAR_START = 7;
 const DAG = 864e5;
-const APP_VERSIE = "64";
+const APP_VERSIE = "65";
 
 // ---------- opslag van voorkeuren ----------
 const ls = {
@@ -426,19 +426,21 @@ function kies(tekst, knoppen) {
   });
 }
 
-// ---------- eenmalige correctie: 175 wordt 165 ----------
-// De snelkeuze 175 bij kunstvoeding klopte niet: een fles van 150 ml water met 5 schepjes is
-// 165 ml. Kunstvoeding van precies 175 ml sinds die knop er kwam (3 november 2026) wordt
-// 165 ml. Eén keer per telefoon per gezin, en pas met de gegevens van de server, niet uit de
-// cache. Doet de andere telefoon het ook, dan schrijft die hetzelfde nog eens: onschuldig.
-const CORRECTIE_175 = { van: 175, naar: 165, sinds: new Date(2026, 10, 3).getTime() };
-function corrigeer175(lijst, meta) {
-  const sleutel = "correctie175:" + gezin;
-  if (!store || !gezin || ls.get(sleutel) || meta?.uitCache) return;
-  ls.set(sleutel, true);
-  const fout = lijst.filter((v) => isVoeding(v) && v.tijd >= CORRECTIE_175.sinds && getal(v.kunst) === CORRECTIE_175.van);
-  for (const v of fout) store.update(v.id, { kunst: CORRECTIE_175.naar });
-  if (fout.length) toast(`${fout.length} ${fout.length === 1 ? "fles" : "flessen"} van 175 ml aangepast naar 165 ml`);
+// ---------- eenmalige correctie: kunstvoeding 10 ml te hoog ----------
+// Van 3 november tot de knop 165 kwam (30 november, 23:04) begon een fles bij de snelkeuze 175,
+// terwijl 150 ml water met 5 schepjes 165 ml is. Alle kunstvoeding van 80 tot en met 175 ml in
+// die periode staat daardoor 10 ml te hoog. Een gecorrigeerde fles krijgt type "voeding" (voor
+// de app hetzelfde als geen type); zo past geen telefoon een fles twee keer aan. Doen beide
+// telefoons het tegelijk, dan schrijven ze dezelfde waarde. Op 165 ml slaan we over: die zijn
+// eerder al van 175 naar 165 gezet.
+const CORRECTIE = { min: 80, max: 175, min10: 10, overslaan: 165, sinds: new Date(2026, 10, 3).getTime(), tot: Date.UTC(2026, 10, 30, 22, 4) };
+function corrigeerKunst(lijst, meta) {
+  if (!store || meta?.uitCache) return;
+  const k = CORRECTIE;
+  const fout = lijst.filter((v) => isVoeding(v) && !v.type && v.tijd >= k.sinds && v.tijd < k.tot &&
+    getal(v.kunst) >= k.min && getal(v.kunst) <= k.max && getal(v.kunst) !== k.overslaan);
+  for (const v of fout) store.update(v.id, { kunst: getal(v.kunst) - k.min10, type: "voeding" });
+  if (fout.length) toast(`${fout.length} ${fout.length === 1 ? "fles" : "flessen"} kunstvoeding 10 ml lager gezet (150 ml water met 5 schepjes is 165 ml)`);
 }
 
 // ---------- toast ----------
@@ -2765,7 +2767,7 @@ async function start() {
       laatsteMeta = meta;
       zetSync(meta);
       renderAlles();
-      corrigeer175(lijst, meta);
+      corrigeerKunst(lijst, meta);
     },
     (fout) => {
       // De store probeert het zelf opnieuw; het bolletje laat zien dat het nog niet lukt.
