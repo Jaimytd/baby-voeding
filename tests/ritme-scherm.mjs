@@ -23,7 +23,7 @@ await zetKind(G, "Lenna", "2026-10-05");
 ({ p, ctx } = await telefoon(b, { gezin: G, datum: `${D}T14:00:00+01:00`, opslag: uit, fouten }));
 await p.waitForTimeout(500);
 ok("blok zichtbaar onder de cellen", (await zichtbaar(p, "#ritme")) && (await p.$eval("#ritme", (e) => e.previousElementSibling.id)) === "vooruit");
-ok("ingeklapt: één regel met dutje en fles", (await tekst(p, "#ritme-kop")) === "Ritme vandaag Dutje rond 14:00 · fles om 16:45", await tekst(p, "#ritme-kop"));
+ok("ingeklapt: één regel met dutje en fles", (await tekst(p, "#ritme-kop")) === "Ritme vandaag Wegleggen rond 14:00 · fles om 16:45", await tekst(p, "#ritme-kop"));
 ok("standaard ingeklapt", !(await zichtbaar(p, "#ritme-lijst")) && (await p.getAttribute("#ritme-kop", "aria-expanded")) === "false");
 const hoogte = await p.$eval("#ritme-kop", (e) => e.getBoundingClientRect().height);
 ok("de regel past op één regel", hoogte < 50, hoogte);
@@ -33,7 +33,7 @@ await shot(p, ".laatste", "ritme-dicht");
 await p.click("#ritme-kop");
 await p.waitForTimeout(200);
 const regels = await regelsVan(p);
-ok("uitgeklapt: eerst de laatste fles (grijs), dan het ritme, eindigt met bedtijd", regels[0] === "fles geweest|Laatste fles|140 ml|13:00" && regels[1] === "dutje|Dutje||14:00 tot 15:00" && /^bedtijd\|Bedtijd\|\|(19:[34]5|20:\d\d|21:00)$/.test(regels.at(-1)) && !regels.some((r) => r.includes("ZONDER")), regels.join(", "));
+ok("uitgeklapt: laatste fles (grijs), per fles één keer wegleggen, twee flessen, bedtijd", regels.join(", ") === "fles geweest|Laatste fles|140 ml|13:00, dutje|Wegleggen||rond 14:00, fles|Fles||16:45, dutje|Wegleggen||rond 17:45, fles|Fles||rond 20:45, bedtijd|Bedtijd||rond 21:00", regels.join(", "));
 ok("de volgende fles is dezelfde tijd als de cel bij 4 u", regels.includes(`fles|Fles||${await tekst(p, "#v-streef b")}`) && regels.includes("fles|Fles||16:45"), regels.join(", "));
 ok("uitgeklapt: kop alleen de titel", !(await p.$eval("#ritme-kort", (e) => getComputedStyle(e).visibility === "visible")));
 const tijden = await p.$$eval("#ritme-lijst .ri b", (x) => x.map((e) => Math.round(e.getBoundingClientRect().right)));
@@ -79,10 +79,10 @@ await post(G2, { type: T("slaap"), tijd: I(op(D, 11, 40)), eind: N, door: T("Ais
 await p.waitForTimeout(600);
 {
   const regels = await regelsVan(p);
-  ok("slaapt: laatste fles, dan dutje nu tot 12:45, fles om 13:45 (streef)", regels[0] === "fles geweest|Laatste fles|140 ml|10:00" && regels[1] === "dutje|Dutje||nu tot 12:45" && regels[2] === "fles|Fles||13:45", regels.join(", "));
+  ok("slaapt: geen wegleggen meer voor de fles van 13:45, daarna wel", regels.join(", ") === "fles geweest|Laatste fles|140 ml|10:00, fles|Fles||13:45, dutje|Wegleggen||rond 14:45, fles|Fles||rond 17:45, bedtijd|Bedtijd||rond 19:00", regels.join(", "));
 }
 await p.click("#ritme-kop");
-ok("slaapt, ingeklapt: wakker rond 12:45, fles om 13:45", (await tekst(p, "#ritme-kort")) === "Wakker rond 12:45 · fles om 13:45", await tekst(p, "#ritme-kort"));
+ok("slaapt, ingeklapt: Slaapt · fles om 13:45", (await tekst(p, "#ritme-kort")) === "Slaapt · fles om 13:45", await tekst(p, "#ritme-kort"));
 ok("de regel past zonder puntjes", await p.$eval("#ritme-kort", (e) => e.scrollWidth <= e.clientWidth + 1));
 await p.click("#ritme-kop");
 await shot(p, ".laatste", "ritme-slaapt");

@@ -1697,32 +1697,23 @@ function renderLaatste() {
 
 // ---------- ritme vandaag ----------
 // Een voorgesteld dagritme op leeftijd (profielen in ritme-profielen.js), vanaf het laatste
-// flesje en de laatste slaap. Leest alleen; in- of uitgeklapt onthoudt elke telefoon zelf.
+// flesje: per fles één keer wegleggen, tot en met de komende twee flessen, en de bedtijd.
+// Leest alleen; in- of uitgeklapt onthoudt elke telefoon zelf.
 let ritmeOpen = ls.get("ritmeOpen", false);
-// Eigen gegevens van de laatste 7 dagen: de duur van een dutje overdag (vanaf 3 dutjes).
-// Anders 0: dan geldt het profiel.
-function eigenDutje(nu) {
-  const van = plusDagen(dagStart(nu), -6);
-  const dutjes = voedingen.filter((v) => isSlaap(v) && v.eind && v.tijd >= van && new Date(v.tijd).getHours() >= 7 && new Date(v.tijd).getHours() < 19)
-    .map(slaapDuur).filter((d) => d >= 15 * 60000 && d <= 4 * 36e5);
-  return dutjes.length >= 3 ? dutjes.reduce((s, d) => s + d, 0) / dutjes.length : 0;
-}
 const RITME_ICOON = {
   fles: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1.5h4M6.5 1.5v2.3L5 6v7.5a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1V6L9.5 3.8V1.5M5 9h6"/></svg>',
   dutje: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.8 5.8 0 1 1 6.4 2.5a4.6 4.6 0 0 0 7.1 7.1z"/></svg>',
   bedtijd: '<svg viewBox="0 0 16 16" aria-hidden="true"><path class="vol" d="M13.5 9.6A5.8 5.8 0 1 1 6.4 2.5a4.6 4.6 0 0 0 7.1 7.1z"/><path class="vol" d="M12 1.5l.6 1.4 1.4.6-1.4.6L12 5.5l-.6-1.4-1.4-.6 1.4-.6z"/></svg>',
 };
-RITME_ICOON.hazeslaapje = RITME_ICOON.dutje;
-const RITME_WOORD = { fles: "Fles", dutje: "Dutje", hazeslaapje: "Hazeslaapje", bedtijd: "Bedtijd" };
+const RITME_WOORD = { fles: "Fles", dutje: "Wegleggen", bedtijd: "Bedtijd" };
 function renderRitme() {
   const blok = $("#ritme");
   const laatste = voedingen.find(isVoeding);
   const lopend = lopendeSlaap();
-  const afgerond = voedingen.find((v) => isSlaap(v) && v.eind);
   const nu = Date.now();
   // De flessen volgen het streefdoel, net als de cel "bij 4 u": één tijd voor de volgende fles.
   const r = MODI.some(modusAan) && geboren() !== null
-    ? maakRitme({ nu, geboren: geboren(), laatsteVoeding: laatste?.tijd || 0, slaapEind: afgerond?.eind || 0, slaaptSinds: lopend?.tijd || 0, interval: streefUur() * 36e5, eigenDutje: eigenDutje(nu) })
+    ? maakRitme({ nu, geboren: geboren(), laatsteVoeding: laatste?.tijd || 0, slaaptSinds: lopend?.tijd || 0, interval: streefUur() * 36e5 })
     : null;
   blok.hidden = !r;
   if (!r) return;
@@ -1735,12 +1726,11 @@ function renderRitme() {
   if (r.status === "log") kort = "Log een flesje om het ritme te zien";
   else if (r.status === "nacht") kort = `Nacht · ${fles}`;
   else {
-    const loopt = r.items.find((i) => i.loopt);
-    const slaap = r.items.find((i) => !i.loopt && (i.soort === "dutje" || i.soort === "hazeslaapje"));
+    const neer = r.items.find((i) => i.soort === "dutje");
     const bed = r.items.find((i) => i.soort === "bedtijd");
-    const eerst = loopt ? `Wakker rond ${uurMin(loopt.tot)}`
-      : slaap ? `${RITME_WOORD[slaap.soort]} ${wanneer(slaap)}`
-      : bed ? `Bedtijd ${wanneer(bed)}` : "";
+    // Slaapt ze al (gelogd) en komt het volgende wegleggen pas na de fles: "Slaapt".
+    const slaapt = r.slaapt && (!neer || neer.tijd > r.volgendeFles.tijd);
+    const eerst = slaapt ? "Slaapt" : neer ? `Wegleggen ${wanneer(neer)}` : bed ? `Bedtijd ${wanneer(bed)}` : "";
     kort = [eerst, fles].filter(Boolean).join(" · ");
   }
   const uitklapbaar = r.status === "dag";
@@ -1760,13 +1750,10 @@ function renderRitme() {
   // Per regel: icoon, wat het is (met een detail), en rechts de tijd.
   const rij = (soort, woord, detail, tijd, klasse = "") =>
     `<li class="ri ${soort}${klasse}">${RITME_ICOON[soort]}<span>${woord}${detail ? `<small>${detail}</small>` : ""}</span><b>${tijd}</b></li>`;
-  const tijdVan = (i) => {
-    const start = i.nu || i.loopt ? "nu" : uurMin(i.tijd);
-    return i.tot ? `${start} <i>tot</i> ${uurMin(i.tot)}` : start;
-  };
+  const tijdVan = (i) => (i.nu ? "nu" : i.exact ? uurMin(i.tijd) : `<i>rond</i> ${uurMin(i.tijd)}`);
   const ml = getal(laatste.kunst) + getal(laatste.kolf);
   const eerste = rij("fles", ml ? "Laatste fles" : "Laatste voeding", ml ? `${ml} ml` : "", uurMin(laatste.tijd), " geweest");
-  const rest = r.items.map((i) => rij(i.soort, RITME_WOORD[i.soort], i.duur ? duurTekst(i.duur) : "", tijdVan(i)));
+  const rest = r.items.map((i) => rij(i.soort, RITME_WOORD[i.soort], "", tijdVan(i)));
   const voet = [leeftijdTekst(), r.bedtijdFlexibel && "bedtijd nog flexibel", "richtlijn, volg de signalen van je kind"].filter(Boolean).join(" · ");
   lijst.innerHTML = `<ol class="ritme-items">${eerste}${rest.join("")}</ol><p class="klein-grijs">${esc(voet)}</p>`;
 }
