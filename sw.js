@@ -1,5 +1,5 @@
 // Service worker: app werkt ook zonder verbinding. Verhoog VERSIE bij elke release.
-const VERSIE = "v65";
+const VERSIE = "v66";
 const SHELL = [
   "./",
   "index.html",
@@ -7,6 +7,8 @@ const SHELL = [
   "app.js",
   "store.js",
   "config.js",
+  "ritme.js",
+  "ritme-profielen.js",
   "manifest.webmanifest",
   "icons/icon.svg",
   "icons/icon-192.png",

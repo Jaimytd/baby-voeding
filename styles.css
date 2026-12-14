@@ -102,8 +102,8 @@ main { max-width: 560px; margin: 0 auto; padding: 0 16px; }
 .laatste { padding: 8px 4px 16px; }
 .laatste .label { color: var(--zacht); font-size: 14px; }
 .laatste .sinds { font-size: 28px; font-weight: 700; line-height: 1.2; }
-/* vooruitkijken: drie gelijke cellen, elk groot getal, woord, detail */
-.vooruit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+/* vooruitkijken: twee gelijke cellen, elk groot getal, woord, detail */
+.vooruit { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
 .vcel { display: grid; gap: 1px; padding: 8px 0 8px 10px; border-left: 3px solid var(--lijn); line-height: 1.2; min-width: 0; }
 .vcel b { font-size: 20px; font-weight: 700; color: var(--primair); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .vcel span { font-size: 13px; color: var(--tekst); }
@@ -111,6 +111,30 @@ main { max-width: 560px; margin: 0 auto; padding: 0 16px; }
 .vcel.voorbij b, .vcel.voorbij small { color: var(--let); }
 .vcel.gehaald b { color: var(--goed); }
 .vcel[hidden] { display: none; }
+/* ritme vandaag: één rustige regel onder de cellen, uit te klappen tot een lijstje tijden */
+.ritme { margin-top: 10px; border-top: 1px solid var(--lijn); }
+.ritme[hidden] { display: none; }
+.ritme-kop { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 0 2px; border: 0; background: none; color: var(--tekst); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ritme-titel { flex: none; font-size: 13px; color: var(--zacht); }
+.ritme-kort { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.ritme-pijl { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--zacht); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
+.ritme-kop[aria-expanded="true"] .ritme-pijl { transform: rotate(180deg); }
+.ritme-kop.krap .ritme-titel { display: none; }
+.ritme-kop.vast { cursor: default; }
+.ritme-kop.vast .ritme-pijl { visibility: hidden; }
+.ritme-lijst { padding: 4px 0 2px; }
+.ritme-lijst[hidden] { display: none; }
+.ritme-items { list-style: none; margin: 0 0 8px; padding: 0; }
+.ri { position: relative; display: grid; grid-template-columns: 16px 3em 1fr; align-items: center; column-gap: 10px; min-height: 30px; font-size: 15px; }
+/* dun lijntje tussen de iconen: de dag als tijdlijn */
+.ri:not(:last-child)::after { content: ""; position: absolute; left: 7.5px; top: 22px; bottom: -8px; width: 1px; background: var(--lijn); }
+.ri svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ri.fles svg { color: var(--kunst); }
+.ri.dutje svg, .ri.hazeslaapje svg, .ri.bedtijd svg { color: var(--slaap); }
+.ri.bedtijd svg .vol { fill: currentColor; stroke: none; }
+.ri b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ri small { color: var(--zacht); font-size: 13px; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.ritme-basis { margin-bottom: 2px; }
 /* tijd- en datumkiezer: eigen tekst, native invoer onzichtbaar eroverheen */
 .kiezer { position: relative; display: flex; align-items: center; min-height: 48px; border: 1px solid var(--lijn); border-radius: 12px; padding: 0 12px; background: var(--veld); color: var(--tekst); font-size: 16px; }
 .kiezer.groot { min-height: 56px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }

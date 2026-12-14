@@ -1,4 +1,4 @@
-// Het startscherm: laatste voeding, en de drie cellen verwacht, bij streef, gemiddeld.
+// Het startscherm: laatste voeding, en de twee cellen bij streef en gemiddeld.
 // Plus de tijd- en datumkiezers in het bewerkvenster met eigen opmaak.
 import { launch, telefoon, ok, eind, tekst, zichtbaar, fles, op, zetTijd, tijdWaarde } from "./helper.mjs";
 
@@ -14,25 +14,23 @@ await p.waitForTimeout(500);
 const cel = async (id) => ({ b: await tekst(p, `${id} b`), span: await tekst(p, `${id} span`), small: await tekst(p, `${id} small`) });
 ok("laatste voeding: 2 u 00 geleden, om 14:00", (await tekst(p, "#laatste-sinds")) === "2 u 00 geleden" && /om 14:00 · 120 ml kunstvoeding/.test(await tekst(p, "#laatste-detail")), await tekst(p, "#laatste-detail"));
 ok("geen regel 'afgelopen 24 uur' meer", !(await p.$("#laatste-ritme")));
-let v = await cel("#v-verwacht");
-ok("verwacht: 16:45, over 45 min (gem. 3 u min 15 min)", v.b === "16:45" && v.span === "verwacht" && v.small === "over 45 min", JSON.stringify(v));
-v = await cel("#v-streef");
+ok("geen cel 'verwacht' meer", !(await p.$("#v-verwacht")));
+let v = await cel("#v-streef");
 ok("bij 4 u: 17:45, over 1 u 45", v.b === "17:45" && v.span === "bij 4 u" && v.small === "over 1 u 45", JSON.stringify(v));
 v = await cel("#v-gem");
 ok("gemiddeld 3 u 00, streef 4 u, niet groen", v.b === "3 u 00" && v.span === "gemiddeld" && v.small === "streef 4 u" && !(await p.$eval("#v-gem", (e) => e.classList.contains("gehaald"))), JSON.stringify(v));
-// Drie cellen even breed en op één rij.
+// Twee cellen even breed en op één rij.
 const cellen = await p.$$eval(".vooruit .vcel", (x) => x.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.top)]; }));
-ok("drie cellen even breed op één rij", cellen.length === 3 && new Set(cellen.map((c) => c[1])).size === 1 && new Set(cellen.map((c) => c[2])).size === 1, JSON.stringify(cellen));
+ok("twee cellen even breed op één rij", cellen.length === 2 && new Set(cellen.map((c) => c[1])).size === 1 && new Set(cellen.map((c) => c[2])).size === 1, JSON.stringify(cellen));
 ok("geen horizontale scroll", await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 if (process.env.SHOT_DIR) await (await p.$(".laatste")).screenshot({ path: process.env.SHOT_DIR + "/st-boven.png" });
 
-// Tijd verstrijkt: verwacht voorbij (oranje), bij 4 u nog niet.
-await ctx.clock.setFixedTime(new Date(`${D}T17:10:00+01:00`));
+// Tijd verstrijkt: bij 4 u voorbij (oranje).
+await ctx.clock.setFixedTime(new Date(`${D}T18:10:00+01:00`));
 await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 await p.waitForTimeout(300);
-v = await cel("#v-verwacht");
-ok("verwacht voorbij: 25 min geleden, oranje", v.small === "25 min geleden" && (await p.$eval("#v-verwacht", (e) => e.classList.contains("voorbij"))), JSON.stringify(v));
-ok("bij 4 u nog niet voorbij", !(await p.$eval("#v-streef", (e) => e.classList.contains("voorbij"))));
+v = await cel("#v-streef");
+ok("bij 4 u voorbij: 25 min geleden, oranje", v.small === "25 min geleden" && (await p.$eval("#v-streef", (e) => e.classList.contains("voorbij"))), JSON.stringify(v));
 if (process.env.SHOT_DIR) await (await p.$(".laatste")).screenshot({ path: process.env.SHOT_DIR + "/st-voorbij.png" });
 
 // Laatste voeding ouder dan een dag: geen cellen.

@@ -1,4 +1,5 @@
 import { maakStore, isGedeeld, isKapot } from "./store.js";
+import { maakRitme } from "./ritme.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -6,7 +7,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const PRESETS = { kolf: [35, 70, 105, 140, 175], kunst: [35, 70, 105, 140, 165], kolfL: [20, 40, 60], kolfR: [20, 40, 60] };
 const DAGEN_ZICHTBAAR_START = 7;
 const DAG = 864e5;
-const APP_VERSIE = "65";
+const APP_VERSIE = "66";
 
 // ---------- opslag van voorkeuren ----------
 const ls = {
@@ -1644,9 +1645,9 @@ function renderLaatste() {
   // Hoe vaak: gemiddelde tijd tussen de voedingen van de afgelopen 24 uur.
   const pozen = tussenpozen(voedmomenten(alleenVoeding.filter((v) => v.tijd >= Date.now() - DAG)));
   const gem = pozen.length ? pozen.reduce((s, p) => s + p.duur, 0) / pozen.length : 0;
-  // Vooruitkijken, drie vaste cellen: verwacht (op het gemiddelde), bij het streefdoel, en het
-  // gemiddelde zelf. Beide tijden min een kwartier: een voeding wordt meestal een kwartier na
-  // het begin geregistreerd. Alleen als de laatste voeding minder dan een dag geleden is.
+  // Vooruitkijken, twee vaste cellen: de volgende voeding bij het streefdoel (min een kwartier:
+  // een voeding wordt meestal een kwartier na het begin geregistreerd) en het gemiddelde zelf.
+  // Alleen als de laatste voeding minder dan een dag geleden is.
   const VOORSPRONG = 15 * 60000;
   const rij = $("#vooruit");
   const vers = laatste && Date.now() - laatste.tijd < DAG && MODI.some(modusAan);
@@ -1661,9 +1662,6 @@ function renderLaatste() {
       if (label != null) $("span", el).textContent = label;
       $("small", el).textContent = detail;
     };
-    const verwacht = pozen.length >= 2 && gem > 45 * 60000 ? laatste.tijd + gem - VOORSPRONG : 0;
-    cel("#v-verwacht", verwacht ? uurMin(verwacht) : "", null, verwacht ? relatief(verwacht) : "", Boolean(verwacht));
-    $("#v-verwacht").classList.toggle("voorbij", Boolean(verwacht) && verwacht < Date.now() - 60000);
     const bijStreef = laatste.tijd + streefUur() * 36e5 - VOORSPRONG;
     cel("#v-streef", uurMin(bijStreef), `bij ${streefTekst()}`, relatief(bijStreef), heeft("fles"));
     $("#v-streef").classList.toggle("voorbij", bijStreef < Date.now() - 60000);
@@ -1671,6 +1669,7 @@ function renderLaatste() {
     $("#v-gem").classList.toggle("gehaald", heeft("fles") && haaltStreef(gem));
   }
   renderKind();
+  renderRitme();
   if (!MODI.some(modusAan)) {
     // Alleen luiers bijhouden: bovenaan de laatste luier.
     $("#laatste-sinds").textContent = ll ? geledenTekst(ll.tijd) : "Nog niets geregistreerd";
@@ -1693,6 +1692,94 @@ function renderLaatste() {
   pil.hidden = !metKant;
   if (metKant) pil.innerHTML = `Vorige keer geëindigd met: <b>${kantNaam(metKant.eindKant)}</b> <span>(${uurMin(metKant.tijd)})</span>`;
 }
+
+// ---------- ritme vandaag ----------
+// Een voorgesteld dagritme op leeftijd (profielen in ritme-profielen.js), vanaf het laatste
+// flesje en de laatste slaap. Leest alleen; in- of uitgeklapt onthoudt elke telefoon zelf.
+let ritmeOpen = ls.get("ritmeOpen", false);
+// Eigen gegevens van de laatste 7 dagen: de tijd tussen voedingen overdag (vanaf 5 dagen met
+// voedingen) en de duur van een dutje overdag (vanaf 3 dutjes). Anders 0: dan geldt het profiel.
+function eigenRitme(nu) {
+  const van = plusDagen(dagStart(nu), -6);
+  const overdag = (t) => { const u = new Date(t).getHours(); return u >= 7 && u < 22; };
+  const lijst = voedingen.filter((v) => isVoeding(v) && v.tijd >= van && v.tijd <= nu);
+  let interval = 0;
+  if (new Set(lijst.map((v) => dagStart(v.tijd))).size >= 5) {
+    const pozen = tussenpozen(voedmomenten(lijst)).filter((p) => dagStart(p.van) === dagStart(p.tot) && overdag(p.van) && overdag(p.tot));
+    if (pozen.length >= 5) interval = pozen.reduce((s, p) => s + p.duur, 0) / pozen.length;
+  }
+  const dutjes = voedingen.filter((v) => isSlaap(v) && v.eind && v.tijd >= van && new Date(v.tijd).getHours() >= 7 && new Date(v.tijd).getHours() < 19)
+    .map(slaapDuur).filter((d) => d >= 15 * 60000 && d <= 4 * 36e5);
+  const dutje = dutjes.length >= 3 ? dutjes.reduce((s, d) => s + d, 0) / dutjes.length : 0;
+  return { interval, dutje };
+}
+const RITME_ICOON = {
+  fles: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1.5h4M6.5 1.5v2.3L5 6v7.5a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1V6L9.5 3.8V1.5M5 9h6"/></svg>',
+  dutje: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.8 5.8 0 1 1 6.4 2.5a4.6 4.6 0 0 0 7.1 7.1z"/></svg>',
+  bedtijd: '<svg viewBox="0 0 16 16" aria-hidden="true"><path class="vol" d="M13.5 9.6A5.8 5.8 0 1 1 6.4 2.5a4.6 4.6 0 0 0 7.1 7.1z"/><path class="vol" d="M12 1.5l.6 1.4 1.4.6-1.4.6L12 5.5l-.6-1.4-1.4-.6 1.4-.6z"/></svg>',
+};
+RITME_ICOON.hazeslaapje = RITME_ICOON.dutje;
+// Duur afgerond op 5 minuten, voor de regel "op basis van".
+const duurRond = (ms) => duurTekst(Math.round(ms / 3e5) * 3e5);
+function renderRitme() {
+  const blok = $("#ritme");
+  const laatste = voedingen.find(isVoeding);
+  const lopend = lopendeSlaap();
+  const afgerond = voedingen.find((v) => isSlaap(v) && v.eind);
+  const nu = Date.now();
+  let r = null;
+  if (MODI.some(modusAan) && geboren() !== null) {
+    const eigen = eigenRitme(nu);
+    r = maakRitme({ nu, geboren: geboren(), laatsteVoeding: laatste?.tijd || 0, slaapEind: afgerond?.eind || 0, slaaptSinds: lopend?.tijd || 0, eigenInterval: eigen.interval, eigenDutje: eigen.dutje });
+  }
+  blok.hidden = !r;
+  if (!r) return;
+  const kop = $("#ritme-kop");
+  const lijst = $("#ritme-lijst");
+  const rond = (i) => (i.nu ? "nu" : `rond ${uurMin(i.tijd)}`);
+  const fles = r.volgendeFles ? `fles ${rond(r.volgendeFles)}` : "";
+  let kort;
+  if (r.status === "log") kort = "Log een flesje om het ritme te zien";
+  else if (r.status === "nacht") kort = `Nacht · ${fles}`;
+  else {
+    const loopt = r.items.find((i) => i.loopt);
+    const slaap = r.items.find((i) => !i.loopt && (i.soort === "dutje" || i.soort === "hazeslaapje"));
+    const bed = r.items.find((i) => i.soort === "bedtijd");
+    const eerst = loopt ? `Wakker rond ${uurMin(loopt.tot)}`
+      : slaap ? `${slaap.soort === "dutje" ? "Dutje" : "Hazeslaapje"} ${rond(slaap)}`
+      : bed ? `Bedtijd ${rond(bed)}` : "";
+    kort = [eerst, fles].filter(Boolean).join(" · ");
+  }
+  const kortEl = $("#ritme-kort");
+  kortEl.textContent = kort;
+  // Past de regel niet (smalle telefoon), dan wijkt het labeltje: de tijden gaan voor.
+  kop.classList.remove("krap");
+  if (kortEl.scrollWidth > kortEl.clientWidth + 1) kop.classList.add("krap");
+  const uitklapbaar = r.status === "dag";
+  const open = uitklapbaar && ritmeOpen;
+  kop.classList.toggle("vast", !uitklapbaar);
+  if (uitklapbaar) kop.setAttribute("aria-expanded", String(open));
+  else kop.removeAttribute("aria-expanded");
+  lijst.hidden = !open;
+  if (!open) return;
+  const regel = (i) => {
+    const tijd = i.loopt ? "nu" : i.nu ? "nu" : uurMin(i.tijd);
+    const wat = i.loopt ? "slaapt" : i.soort;
+    const detail = i.loopt ? `wakker rond ${uurMin(i.tot)}` : i.tot ? `tot ${uurMin(i.tot)}` : i.duur ? duurTekst(i.duur) : "";
+    return `<li class="ri ${i.soort}">${RITME_ICOON[i.soort]}<b>${tijd}</b><span>${wat}${detail ? `<small>${detail}</small>` : ""}</span></li>`;
+  };
+  const p = r.profiel;
+  const basis = [`wakker ${duurRond(r.wakker)}`, `fles elke ${duurRond(r.interval)}${r.eigenInterval ? " (jullie gemiddelde)" : ""}`, `dutje ${duurRond(r.dutje)}${r.eigenDutje ? " (jullie gemiddelde)" : ""}`];
+  lijst.innerHTML = `<ol class="ritme-items">${r.items.map(regel).join("")}</ol>
+    <p class="klein-grijs ritme-basis">Bij ${esc(leeftijdTekst())} (${p.vorige ? `van ${p.vorige} naar ${p.naam}` : p.naam}): ${basis.join(", ")}.${r.bedtijdFlexibel ? " Bedtijd is op deze leeftijd nog flexibel." : ""}</p>
+    <p class="klein-grijs">Richtlijn op basis van leeftijd; volg de signalen van je kind.</p>`;
+}
+$("#ritme-kop").addEventListener("click", (e) => {
+  if (e.currentTarget.classList.contains("vast")) return;
+  ritmeOpen = !ritmeOpen;
+  ls.set("ritmeOpen", ritmeOpen);
+  renderRitme();
+});
 
 // Vandaag in totalen: wat is gevoed, wat is gekolfd, wat is er over, hoeveel luiers, hoeveel slaap.
 // De losse registraties staan in de geschiedenis eronder.
