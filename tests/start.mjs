@@ -18,6 +18,7 @@ ok("geen regel 'afgelopen 24 uur' meer", !(await p.$("#laatste-ritme")));
 ok("geen cel 'verwacht' meer", !(await p.$("#v-verwacht")));
 let v = await cel("#v-streef");
 ok("volgende fles: 17:45, over 1 u 45 · bij 4 u", v.b === "17:45" && v.span === "volgende fles" && v.small === "over 1 u 45 · bij 4 u", JSON.stringify(v));
+ok("tijd tot de volgende fles dikgedrukt", (await tekst(p, "#v-streef small strong")) === "1 u 45" && (await p.$eval("#v-streef small strong", (e) => +getComputedStyle(e).fontWeight)) >= 600);
 v = await cel("#v-gem");
 ok("gemiddeld 3 u 00, streef 4 u, niet groen", v.b === "3 u 00" && v.span === "gemiddeld" && v.small === "streef 4 u" && !(await p.$eval("#v-gem", (e) => e.classList.contains("gehaald"))), JSON.stringify(v));
 // Twee cellen even breed en op één rij.

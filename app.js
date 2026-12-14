@@ -7,7 +7,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const PRESETS = { kolf: [35, 70, 105, 140, 175], kunst: [35, 70, 105, 140, 165], kolfL: [20, 40, 60], kolfR: [20, 40, 60] };
 const DAGEN_ZICHTBAAR_START = 7;
 const DAG = 864e5;
-const APP_VERSIE = "68";
+const APP_VERSIE = "69";
 
 // ---------- opslag van voorkeuren ----------
 const ls = {
@@ -1653,7 +1653,6 @@ function renderLaatste() {
   const vers = laatste && Date.now() - laatste.tijd < DAG && MODI.some(modusAan);
   rij.hidden = !vers;
   if (vers) {
-    const relatief = (t) => { const d = t - Date.now(); return d > 60000 ? `over ${duurTekst(d)}` : d > -60000 ? "nu" : `${duurTekst(-d)} geleden`; };
     const cel = (id, tijd, label, detail, toon) => {
       const el = $(id);
       el.hidden = !toon;
@@ -1663,9 +1662,14 @@ function renderLaatste() {
       $("small", el).textContent = detail;
     };
     const bijStreef = laatste.tijd + streefUur() * 36e5 - VOORSPRONG;
-    cel("#v-streef", uurMin(bijStreef), null, relatief(bijStreef), heeft("fles"));
-    // Het streef klein erachter, aan te tikken om het te kiezen.
-    if (heeft("fles")) $("#v-streef small").insertAdjacentHTML("beforeend", ` · <i class="streeftik">bij ${esc(streefTekst())}</i>`);
+    cel("#v-streef", uurMin(bijStreef), null, "", heeft("fles"));
+    // De tijd tot de fles nadrukkelijk (zoals de tijd van de laatste voeding), het streef klein
+    // erachter, aan te tikken om het te kiezen.
+    if (heeft("fles")) {
+      const d = bijStreef - Date.now();
+      const wanneer = d > 60000 ? `over <strong>${duurTekst(d)}</strong>` : d > -60000 ? "<strong>nu</strong>" : `<strong>${duurTekst(-d)}</strong> geleden`;
+      $("#v-streef small").innerHTML = `${wanneer} · <i class="streeftik">bij ${esc(streefTekst())}</i>`;
+    }
     $("#v-streef").classList.toggle("voorbij", bijStreef < Date.now() - 60000);
     cel("#v-gem", gem ? duurTekst(gem) : "", null, heeft("fles") ? `streef ${streefTekst()}` : `${pozen.length + 1} keer in 24 u`, gem > 0);
     $("#v-gem").classList.toggle("gehaald", heeft("fles") && haaltStreef(gem));
