@@ -17,12 +17,17 @@ ok("laatste voeding: 2 u 00 geleden, om 14:00", (await tekst(p, "#laatste-sinds"
 ok("geen regel 'afgelopen 24 uur' meer", !(await p.$("#laatste-ritme")));
 ok("geen cel 'verwacht' meer", !(await p.$("#v-verwacht")));
 let v = await cel("#v-streef");
-ok("bij 4 u: 17:45, over 1 u 45", v.b === "17:45" && v.span === "bij 4 u" && v.small === "over 1 u 45", JSON.stringify(v));
+ok("volgende fles: 17:45, over 1 u 45 · bij 4 u", v.b === "17:45" && v.span === "volgende fles" && v.small === "over 1 u 45 · bij 4 u", JSON.stringify(v));
 v = await cel("#v-gem");
 ok("gemiddeld 3 u 00, streef 4 u, niet groen", v.b === "3 u 00" && v.span === "gemiddeld" && v.small === "streef 4 u" && !(await p.$eval("#v-gem", (e) => e.classList.contains("gehaald"))), JSON.stringify(v));
 // Twee cellen even breed en op één rij.
 const cellen = await p.$$eval(".vooruit .vcel", (x) => x.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.top)]; }));
 ok("twee cellen even breed op één rij", cellen.length === 2 && new Set(cellen.map((c) => c[1])).size === 1 && new Set(cellen.map((c) => c[2])).size === 1, JSON.stringify(cellen));
+{
+  // Gecentreerd: het midden van de grote tijd valt op het midden van de cel.
+  const mid = await p.$$eval(".vooruit .vcel", (x) => x.map((e) => { const c = e.getBoundingClientRect(), b = e.querySelector("b").getBoundingClientRect(); return Math.abs((c.left + c.right) / 2 - (b.left + b.right) / 2); }));
+  ok("tijden gecentreerd in hun cel", mid.every((d) => d < 2), mid.join(","));
+}
 ok("geen horizontale scroll", await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 if (process.env.SHOT_DIR) await (await p.$(".laatste")).screenshot({ path: process.env.SHOT_DIR + "/st-boven.png" });
 
@@ -31,7 +36,7 @@ await ctx.clock.setFixedTime(new Date(`${D}T18:10:00+01:00`));
 await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 await p.waitForTimeout(300);
 v = await cel("#v-streef");
-ok("bij 4 u voorbij: 25 min geleden, oranje", v.small === "25 min geleden" && (await p.$eval("#v-streef", (e) => e.classList.contains("voorbij"))), JSON.stringify(v));
+ok("volgende fles voorbij: 25 min geleden, oranje", v.small === "25 min geleden · bij 4 u" && (await p.$eval("#v-streef", (e) => e.classList.contains("voorbij"))), JSON.stringify(v));
 if (process.env.SHOT_DIR) await (await p.$(".laatste")).screenshot({ path: process.env.SHOT_DIR + "/st-voorbij.png" });
 
 // Laatste voeding ouder dan een dag: geen cellen.
@@ -93,7 +98,7 @@ await p.click('#streef-uren [data-uur="3.5"]');
 await p.click('#streef-mls [data-ml="140"]');
 await p.click("#dlg-streef button[value=sluit]");
 await p.waitForTimeout(300);
-ok("streef 3 u 30: cel 'bij 3 u 30', gemiddeld toont streef 3 u 30", (await tekst(p, "#v-streef span")) === "bij 3 u 30" && (await tekst(p, "#v-gem small")) === "streef 3 u 30", await tekst(p, "#v-streef"));
+ok("streef 3 u 30: cel 'bij 3 u 30', gemiddeld toont streef 3 u 30", (await tekst(p, "#v-streef .streeftik")) === "bij 3 u 30" && (await tekst(p, "#v-gem small")) === "streef 3 u 30", await tekst(p, "#v-streef"));
 if (process.env.SHOT_DIR) { await p.click("#v-streef"); await p.screenshot({ path: process.env.SHOT_DIR + "/s-streef.png" }); await p.click("#dlg-streef button[value=sluit]"); }
 await p.click("#knop-instellingen");
 ok("instellingen volgen: 3.5 en 140", (await p.inputValue("#i-streef-uur")) === "3.5" && (await p.inputValue("#i-streef-ml")) === "140");

@@ -1663,7 +1663,9 @@ function renderLaatste() {
       $("small", el).textContent = detail;
     };
     const bijStreef = laatste.tijd + streefUur() * 36e5 - VOORSPRONG;
-    cel("#v-streef", uurMin(bijStreef), `bij ${streefTekst()}`, relatief(bijStreef), heeft("fles"));
+    cel("#v-streef", uurMin(bijStreef), null, relatief(bijStreef), heeft("fles"));
+    // Het streef klein erachter, aan te tikken om het te kiezen.
+    if (heeft("fles")) $("#v-streef small").insertAdjacentHTML("beforeend", ` · <i class="streeftik">bij ${esc(streefTekst())}</i>`);
     $("#v-streef").classList.toggle("voorbij", bijStreef < Date.now() - 60000);
     cel("#v-gem", gem ? duurTekst(gem) : "", null, heeft("fles") ? `streef ${streefTekst()}` : `${pozen.length + 1} keer in 24 u`, gem > 0);
     $("#v-gem").classList.toggle("gehaald", heeft("fles") && haaltStreef(gem));
