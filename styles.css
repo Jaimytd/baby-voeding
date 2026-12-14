@@ -125,16 +125,22 @@ main { max-width: 560px; margin: 0 auto; padding: 0 16px; }
 .ritme-lijst { padding: 4px 0 2px; }
 .ritme-lijst[hidden] { display: none; }
 .ritme-items { list-style: none; margin: 0 0 8px; padding: 0; }
-.ri { position: relative; display: grid; grid-template-columns: 16px 3em 1fr; align-items: center; column-gap: 10px; min-height: 30px; font-size: 15px; }
+.ritme-kop.open .ritme-kort { visibility: hidden; }
+/* per regel: icoon, wat het is, en rechts de tijd in een vaste kolom */
+.ri { position: relative; display: grid; grid-template-columns: 16px 1fr auto; align-items: center; column-gap: 12px; min-height: 32px; font-size: 15px; }
 /* dun lijntje tussen de iconen: de dag als tijdlijn */
-.ri:not(:last-child)::after { content: ""; position: absolute; left: 7.5px; top: 22px; bottom: -8px; width: 1px; background: var(--lijn); }
+.ri:not(:last-child)::after { content: ""; position: absolute; left: 7.5px; top: 23px; bottom: -9px; width: 1px; background: var(--lijn); }
 .ri svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .ri.fles svg { color: var(--kunst); }
 .ri.dutje svg, .ri.hazeslaapje svg, .ri.bedtijd svg { color: var(--slaap); }
 .ri.bedtijd svg .vol { fill: currentColor; stroke: none; }
-.ri b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.ri small { color: var(--zacht); font-size: 13px; margin-left: 6px; font-variant-numeric: tabular-nums; }
-.ritme-basis { margin-bottom: 2px; }
+.ri span { min-width: 0; }
+.ri small { color: var(--zacht); font-size: 13px; margin-left: 6px; }
+.ri b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+/* de laatste fles: het vertrekpunt, rustig grijs */
+.ri b i { font-style: normal; font-weight: 400; color: var(--zacht); }
+.ri.geweest, .ri.geweest svg { color: var(--zacht); }
+.ri.geweest b { font-weight: 500; }
 /* tijd- en datumkiezer: eigen tekst, native invoer onzichtbaar eroverheen */
 .kiezer { position: relative; display: flex; align-items: center; min-height: 48px; border: 1px solid var(--lijn); border-radius: 12px; padding: 0 12px; background: var(--veld); color: var(--tekst); font-size: 16px; }
 .kiezer.groot { min-height: 56px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -148,6 +154,7 @@ main { max-width: 560px; margin: 0 auto; padding: 0 16px; }
 .tijdstap:active { background: var(--lijn); }
 .kiezer:focus-within { outline: 2px solid var(--primair); outline-offset: 1px; }
 .laatste .detail { color: var(--zacht); font-size: 15px; margin-top: 2px; }
+.laatste .detail b { color: var(--tekst); font-weight: 600; }
 
 .kaart {
   background: var(--kaart); border-radius: var(--radius); padding: 16px;

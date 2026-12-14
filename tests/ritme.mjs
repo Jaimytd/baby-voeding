@@ -23,7 +23,7 @@ ok("volgende fles: 13:00 + 3 u 15 - kwartier = 16:00", hm(r.volgendeFles.tijd) =
 ok("eerste dutje rond 14:00 (10 min voor het flesje wakker, plus 1 u 15)", r.items[0].soort === "dutje" && hm(r.items[0].tijd) === "14:00", lijst(r));
 ok("eindigt met bedtijd binnen 19:30 tot 21:00", r.items.at(-1).soort === "bedtijd" && hm(r.items.at(-1).tijd) >= "19:30" && hm(r.items.at(-1).tijd) <= "21:00", lijst(r));
 ok("geen fles na bedtijd in de lijst", r.items.filter((i) => i.soort === "fles").every((i) => i.tijd <= r.items.at(-1).tijd), lijst(r));
-ok("alle tijden op een kwartier", r.items.every((i) => new Date(i.tijd).getMinutes() % 15 === 0));
+ok("geschatte tijden op een kwartier", r.items.every((i) => i.exact || new Date(i.tijd).getMinutes() % 15 === 0));
 
 // Gelogde slaap gaat voor als die later is dan 10 minuten voor het flesje.
 r = maakRitme({ nu: op("14:00"), geboren: tienWeken, laatsteVoeding: op("12:00"), slaapEind: op("13:30") });
@@ -37,13 +37,13 @@ ok("slaapt: bovenaan, wakker rond 11:45", r.items[0].loopt && hm(r.items[0].tot)
 r = maakRitme({ nu: op("15:00"), geboren: tienWeken, laatsteVoeding: op("13:00") });
 ok("te laat voor een dutje: nu", r.items[0].soort === "dutje" && r.items[0].nu, lijst(r));
 
-// Eigen gemiddelde binnen de grenzen van het profiel.
-r = maakRitme({ nu: op("14:00"), geboren: tienWeken, laatsteVoeding: op("13:00"), eigenInterval: 3 * 36e5 });
-ok("eigen 3 u: fles rond 15:45", r.eigenInterval && hm(r.volgendeFles.tijd) === "15:45", hm(r.volgendeFles.tijd));
-r = maakRitme({ nu: op("14:00"), geboren: tienWeken, laatsteVoeding: op("13:00"), eigenInterval: 2 * 36e5 });
-ok("eigen 2 u: begrensd op 3 u (fles 15:45)", hm(r.volgendeFles.tijd) === "15:45", hm(r.volgendeFles.tijd));
-r = maakRitme({ nu: op("14:00"), geboren: tienWeken, laatsteVoeding: op("13:00"), eigenInterval: 5 * 36e5 });
-ok("eigen 5 u: begrensd op 3 u 30 (fles 16:15)", hm(r.volgendeFles.tijd) === "16:15", hm(r.volgendeFles.tijd));
+// Het streefdoel van de ouders bepaalt de flessen; de eerste exact, zoals de cel "bij 4 u".
+r = maakRitme({ nu: op("16:08"), geboren: tienWeken, laatsteVoeding: op("14:32"), interval: 4 * 36e5 });
+ok("streef 4 u: eerste fles exact om 18:17", r.volgendeFles.exact && hm(r.volgendeFles.tijd) === "18:17", hm(r.volgendeFles.tijd));
+ok("dezelfde 18:17 in het lijstje", r.items.some((i) => i.soort === "fles" && hm(i.tijd) === "18:17"), lijst(r));
+r = maakRitme({ nu: op("08:00"), geboren: tienWeken, laatsteVoeding: op("07:00"), interval: 4 * 36e5 });
+const flessen = r.items.filter((i) => i.soort === "fles").map((i) => hm(i.tijd)).join(" ");
+ok("streef 4 u: daarna elke 4 uur, op een kwartier", flessen === "10:45 14:45 18:45", flessen);
 
 // Laatste flesje langer dan 5 uur geleden.
 ok("na 5 u 01 zonder fles: log een flesje", maakRitme({ nu: op("14:01"), geboren: tienWeken, laatsteVoeding: op("09:00") }).status === "log");

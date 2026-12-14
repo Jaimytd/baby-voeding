@@ -52,25 +52,27 @@ export function profielOp(geboren, nu) {
 //   laatsteVoeding       begin van de laatste voeding (zoals geregistreerd)
 //   slaapEind            einde van de laatste afgeronde slaap, of 0
 //   slaaptSinds          begin van een slaap die nu loopt, of 0
-//   eigenInterval        gemiddelde tijd tussen voedingen overdag (ms), of 0 bij te weinig data
+//   interval             tijd tussen voedingen (ms), het streefdoel van de ouders; 0 = midden van het profiel
 //   eigenDutje           gemiddelde duur van een dutje (ms), of 0 bij te weinig data
 // Uitkomst: null (geen geboortedatum), { status: "log" }, of { status: "dag" | "nacht", ... }.
 // Elk item: { soort: "fles" | "dutje" | "hazeslaapje" | "bedtijd", tijd, tot?, duur?, nu, loopt? },
-// tijden afgerond op een kwartier; nu = het moment is er al. Flessen na bedtijd staan er niet in;
-// volgendeFles is er altijd.
-export function maakRitme({ nu, geboren, laatsteVoeding, slaapEind = 0, slaaptSinds = 0, eigenInterval = 0, eigenDutje = 0 }) {
+// tijden afgerond op een kwartier, behalve de eerstvolgende fles: die volgt exact uit de laatste
+// voeding, net als de cel "bij 4 u". nu = het moment is er al. Flessen na bedtijd staan er niet
+// in; volgendeFles is er altijd.
+export function maakRitme({ nu, geboren, laatsteVoeding, slaapEind = 0, slaaptSinds = 0, interval: gekozen = 0, eigenDutje = 0 }) {
   if (!geboren || nu < geboren) return null;
   if (!laatsteVoeding || nu - laatsteVoeding > MAX_SINDS_FLES * MIN) return { status: "log" };
 
   const prof = profielOp(geboren, nu);
   const voedGrens = prof.voeding.map((m) => m * MIN);
-  const interval = eigenInterval ? binnen(eigenInterval, voedGrens) : midden(voedGrens);
+  const interval = gekozen || midden(voedGrens);
   const W = midden(prof.wakker) * MIN;
   const D = eigenDutje ? binnen(eigenDutje, [20 * MIN, 3 * 60 * MIN]) : prof.dutje * MIN;
-  const basis = { profiel: prof, interval, wakker: W, dutje: D, eigenInterval: Boolean(eigenInterval), eigenDutje: Boolean(eigenDutje) };
+  const basis = { profiel: prof, interval, wakker: W, dutje: D, eigenDutje: Boolean(eigenDutje) };
 
   const volgendeFles = laatsteVoeding + interval - VOORSPRONG * MIN;
   const item = (soort, tijd, extra = {}) => ({ soort, tijd: kwartier(tijd), nu: tijd <= nu, ...extra });
+  const eersteFles = { soort: "fles", tijd: volgendeFles, nu: volgendeFles <= nu, exact: true };
 
   const dag = dagStart(nu);
   const bed = prof.bedtijd && prof.bedtijd.map((m) => opDag(dag, m));
@@ -78,7 +80,7 @@ export function maakRitme({ nu, geboren, laatsteVoeding, slaapEind = 0, slaaptSi
   const ochtend = opDag(dag, klokMin(OCHTEND));
   const avondSlaap = slaaptSinds && (slaaptSinds < ochtend || slaaptSinds >= (bed ? bed[0] : eindeDag) - 30 * MIN);
   if (nu < ochtend || nu >= eindeDag || avondSlaap) {
-    return { status: "nacht", ...basis, volgendeFles: item("fles", volgendeFles), items: [] };
+    return { status: "nacht", ...basis, volgendeFles: eersteFles, items: [] };
   }
 
   const items = [];
@@ -134,11 +136,11 @@ export function maakRitme({ nu, geboren, laatsteVoeding, slaapEind = 0, slaaptSi
 
   // Flessen tot bedtijd. Een fles die te laat is, komt nu; de volgende telt vanaf dan.
   for (let t = volgendeFles, n = 0; kwartier(t) <= kwartier(grens) && n < 12; n++) {
-    items.push(item("fles", t));
+    items.push(n === 0 ? eersteFles : item("fles", t));
     t = Math.max(t, nu) + interval;
   }
 
   const volgorde = { dutje: 0, hazeslaapje: 0, fles: 1, bedtijd: 2 };
   items.sort((a, b) => (a.loopt ? -1 : b.loopt ? 1 : 0) || a.tijd - b.tijd || volgorde[a.soort] - volgorde[b.soort]);
-  return { status: "dag", ...basis, bedtijdFlexibel: !bed, volgendeFles: item("fles", volgendeFles), items };
+  return { status: "dag", ...basis, bedtijdFlexibel: !bed, volgendeFles: eersteFles, items };
 }

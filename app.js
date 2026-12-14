@@ -7,7 +7,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const PRESETS = { kolf: [35, 70, 105, 140, 175], kunst: [35, 70, 105, 140, 165], kolfL: [20, 40, 60], kolfR: [20, 40, 60] };
 const DAGEN_ZICHTBAAR_START = 7;
 const DAG = 864e5;
-const APP_VERSIE = "66";
+const APP_VERSIE = "67";
 
 // ---------- opslag van voorkeuren ----------
 const ls = {
@@ -1683,9 +1683,9 @@ function renderLaatste() {
     $("#laatste-detail").textContent = "";
   } else {
     $("#laatste-sinds").textContent = geledenTekst(laatste.tijd);
-    $("#laatste-detail").textContent =
-      `${dagLabel(laatste.tijd) === "Vandaag" ? "om" : dagLabel(laatste.tijd).toLowerCase()} ${uurMin(laatste.tijd)} · ` +
-      onderdelen(laatste).map((o) => o.tekst).join(", ");
+    $("#laatste-detail").innerHTML =
+      `${dagLabel(laatste.tijd) === "Vandaag" ? "om" : dagLabel(laatste.tijd).toLowerCase()} <b>${uurMin(laatste.tijd)}</b> · ` +
+      esc(onderdelen(laatste).map((o) => o.tekst).join(", "));
   }
   const metKant = alleenVoeding.find((v) => v.eindKant);
   const pil = $("#laatste-kant");
@@ -1697,21 +1697,13 @@ function renderLaatste() {
 // Een voorgesteld dagritme op leeftijd (profielen in ritme-profielen.js), vanaf het laatste
 // flesje en de laatste slaap. Leest alleen; in- of uitgeklapt onthoudt elke telefoon zelf.
 let ritmeOpen = ls.get("ritmeOpen", false);
-// Eigen gegevens van de laatste 7 dagen: de tijd tussen voedingen overdag (vanaf 5 dagen met
-// voedingen) en de duur van een dutje overdag (vanaf 3 dutjes). Anders 0: dan geldt het profiel.
-function eigenRitme(nu) {
+// Eigen gegevens van de laatste 7 dagen: de duur van een dutje overdag (vanaf 3 dutjes).
+// Anders 0: dan geldt het profiel.
+function eigenDutje(nu) {
   const van = plusDagen(dagStart(nu), -6);
-  const overdag = (t) => { const u = new Date(t).getHours(); return u >= 7 && u < 22; };
-  const lijst = voedingen.filter((v) => isVoeding(v) && v.tijd >= van && v.tijd <= nu);
-  let interval = 0;
-  if (new Set(lijst.map((v) => dagStart(v.tijd))).size >= 5) {
-    const pozen = tussenpozen(voedmomenten(lijst)).filter((p) => dagStart(p.van) === dagStart(p.tot) && overdag(p.van) && overdag(p.tot));
-    if (pozen.length >= 5) interval = pozen.reduce((s, p) => s + p.duur, 0) / pozen.length;
-  }
   const dutjes = voedingen.filter((v) => isSlaap(v) && v.eind && v.tijd >= van && new Date(v.tijd).getHours() >= 7 && new Date(v.tijd).getHours() < 19)
     .map(slaapDuur).filter((d) => d >= 15 * 60000 && d <= 4 * 36e5);
-  const dutje = dutjes.length >= 3 ? dutjes.reduce((s, d) => s + d, 0) / dutjes.length : 0;
-  return { interval, dutje };
+  return dutjes.length >= 3 ? dutjes.reduce((s, d) => s + d, 0) / dutjes.length : 0;
 }
 const RITME_ICOON = {
   fles: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1.5h4M6.5 1.5v2.3L5 6v7.5a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1V6L9.5 3.8V1.5M5 9h6"/></svg>',
@@ -1719,25 +1711,24 @@ const RITME_ICOON = {
   bedtijd: '<svg viewBox="0 0 16 16" aria-hidden="true"><path class="vol" d="M13.5 9.6A5.8 5.8 0 1 1 6.4 2.5a4.6 4.6 0 0 0 7.1 7.1z"/><path class="vol" d="M12 1.5l.6 1.4 1.4.6-1.4.6L12 5.5l-.6-1.4-1.4-.6 1.4-.6z"/></svg>',
 };
 RITME_ICOON.hazeslaapje = RITME_ICOON.dutje;
-// Duur afgerond op 5 minuten, voor de regel "op basis van".
-const duurRond = (ms) => duurTekst(Math.round(ms / 3e5) * 3e5);
+const RITME_WOORD = { fles: "Fles", dutje: "Dutje", hazeslaapje: "Hazeslaapje", bedtijd: "Bedtijd" };
 function renderRitme() {
   const blok = $("#ritme");
   const laatste = voedingen.find(isVoeding);
   const lopend = lopendeSlaap();
   const afgerond = voedingen.find((v) => isSlaap(v) && v.eind);
   const nu = Date.now();
-  let r = null;
-  if (MODI.some(modusAan) && geboren() !== null) {
-    const eigen = eigenRitme(nu);
-    r = maakRitme({ nu, geboren: geboren(), laatsteVoeding: laatste?.tijd || 0, slaapEind: afgerond?.eind || 0, slaaptSinds: lopend?.tijd || 0, eigenInterval: eigen.interval, eigenDutje: eigen.dutje });
-  }
+  // De flessen volgen het streefdoel, net als de cel "bij 4 u": één tijd voor de volgende fles.
+  const r = MODI.some(modusAan) && geboren() !== null
+    ? maakRitme({ nu, geboren: geboren(), laatsteVoeding: laatste?.tijd || 0, slaapEind: afgerond?.eind || 0, slaaptSinds: lopend?.tijd || 0, interval: streefUur() * 36e5, eigenDutje: eigenDutje(nu) })
+    : null;
   blok.hidden = !r;
   if (!r) return;
   const kop = $("#ritme-kop");
   const lijst = $("#ritme-lijst");
-  const rond = (i) => (i.nu ? "nu" : `rond ${uurMin(i.tijd)}`);
-  const fles = r.volgendeFles ? `fles ${rond(r.volgendeFles)}` : "";
+  // De eerstvolgende fles is exact ("om"), de rest is een schatting ("rond").
+  const wanneer = (i) => (i.nu ? "nu" : `${i.exact ? "om" : "rond"} ${uurMin(i.tijd)}`);
+  const fles = r.volgendeFles ? `fles ${wanneer(r.volgendeFles)}` : "";
   let kort;
   if (r.status === "log") kort = "Log een flesje om het ritme te zien";
   else if (r.status === "nacht") kort = `Nacht · ${fles}`;
@@ -1746,33 +1737,36 @@ function renderRitme() {
     const slaap = r.items.find((i) => !i.loopt && (i.soort === "dutje" || i.soort === "hazeslaapje"));
     const bed = r.items.find((i) => i.soort === "bedtijd");
     const eerst = loopt ? `Wakker rond ${uurMin(loopt.tot)}`
-      : slaap ? `${slaap.soort === "dutje" ? "Dutje" : "Hazeslaapje"} ${rond(slaap)}`
-      : bed ? `Bedtijd ${rond(bed)}` : "";
+      : slaap ? `${RITME_WOORD[slaap.soort]} ${wanneer(slaap)}`
+      : bed ? `Bedtijd ${wanneer(bed)}` : "";
     kort = [eerst, fles].filter(Boolean).join(" · ");
   }
-  const kortEl = $("#ritme-kort");
-  kortEl.textContent = kort;
-  // Past de regel niet (smalle telefoon), dan wijkt het labeltje: de tijden gaan voor.
-  kop.classList.remove("krap");
-  if (kortEl.scrollWidth > kortEl.clientWidth + 1) kop.classList.add("krap");
   const uitklapbaar = r.status === "dag";
   const open = uitklapbaar && ritmeOpen;
+  const kortEl = $("#ritme-kort");
+  kortEl.textContent = kort;
+  // Uitgeklapt alleen de titel: de lijst zegt het al. Past de regel niet (smalle telefoon),
+  // dan wijkt het labeltje: de tijden gaan voor.
+  kop.classList.toggle("open", open);
+  kop.classList.remove("krap");
+  if (!open && kortEl.scrollWidth > kortEl.clientWidth + 1) kop.classList.add("krap");
   kop.classList.toggle("vast", !uitklapbaar);
   if (uitklapbaar) kop.setAttribute("aria-expanded", String(open));
   else kop.removeAttribute("aria-expanded");
   lijst.hidden = !open;
   if (!open) return;
-  const regel = (i) => {
-    const tijd = i.loopt ? "nu" : i.nu ? "nu" : uurMin(i.tijd);
-    const wat = i.loopt ? "slaapt" : i.soort;
-    const detail = i.loopt ? `wakker rond ${uurMin(i.tot)}` : i.tot ? `tot ${uurMin(i.tot)}` : i.duur ? duurTekst(i.duur) : "";
-    return `<li class="ri ${i.soort}">${RITME_ICOON[i.soort]}<b>${tijd}</b><span>${wat}${detail ? `<small>${detail}</small>` : ""}</span></li>`;
+  // Per regel: icoon, wat het is (met een detail), en rechts de tijd.
+  const rij = (soort, woord, detail, tijd, klasse = "") =>
+    `<li class="ri ${soort}${klasse}">${RITME_ICOON[soort]}<span>${woord}${detail ? `<small>${detail}</small>` : ""}</span><b>${tijd}</b></li>`;
+  const tijdVan = (i) => {
+    const start = i.nu || i.loopt ? "nu" : uurMin(i.tijd);
+    return i.tot ? `${start} <i>tot</i> ${uurMin(i.tot)}` : start;
   };
-  const p = r.profiel;
-  const basis = [`wakker ${duurRond(r.wakker)}`, `fles elke ${duurRond(r.interval)}${r.eigenInterval ? " (jullie gemiddelde)" : ""}`, `dutje ${duurRond(r.dutje)}${r.eigenDutje ? " (jullie gemiddelde)" : ""}`];
-  lijst.innerHTML = `<ol class="ritme-items">${r.items.map(regel).join("")}</ol>
-    <p class="klein-grijs ritme-basis">Bij ${esc(leeftijdTekst())} (${p.vorige ? `van ${p.vorige} naar ${p.naam}` : p.naam}): ${basis.join(", ")}.${r.bedtijdFlexibel ? " Bedtijd is op deze leeftijd nog flexibel." : ""}</p>
-    <p class="klein-grijs">Richtlijn op basis van leeftijd; volg de signalen van je kind.</p>`;
+  const ml = getal(laatste.kunst) + getal(laatste.kolf);
+  const eerste = rij("fles", ml ? "Laatste fles" : "Laatste voeding", ml ? `${ml} ml` : "", uurMin(laatste.tijd), " geweest");
+  const rest = r.items.map((i) => rij(i.soort, RITME_WOORD[i.soort], i.duur ? duurTekst(i.duur) : "", tijdVan(i)));
+  const voet = [leeftijdTekst(), r.bedtijdFlexibel && "bedtijd nog flexibel", "richtlijn, volg de signalen van je kind"].filter(Boolean).join(" · ");
+  lijst.innerHTML = `<ol class="ritme-items">${eerste}${rest.join("")}</ol><p class="klein-grijs">${esc(voet)}</p>`;
 }
 $("#ritme-kop").addEventListener("click", (e) => {
   if (e.currentTarget.classList.contains("vast")) return;

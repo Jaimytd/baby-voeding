@@ -6,13 +6,14 @@ const b = await launch();
 const G = "start" + Date.now();
 const fouten = [];
 const D = "2026-11-03";
-// Vannacht en vandaag flessen om de 3 uur; de laatste om 14:00.
+// Vannacht en vandaag flessen om de 3 uur; de laatste om 14:00. De correctie van november
+// (10 ml lager tussen 3 en 30 november) maakt van 120 ml 110 ml.
 for (const u of [2, 5, 8, 11, 14]) await fles(G, op(D, u), 120);
 
 let { p, ctx } = await telefoon(b, { gezin: G, datum: `${D}T16:00:00+01:00`, opslag: { onderdelen: { borst: false, kolven: false } }, fouten });
 await p.waitForTimeout(500);
 const cel = async (id) => ({ b: await tekst(p, `${id} b`), span: await tekst(p, `${id} span`), small: await tekst(p, `${id} small`) });
-ok("laatste voeding: 2 u 00 geleden, om 14:00", (await tekst(p, "#laatste-sinds")) === "2 u 00 geleden" && /om 14:00 · 120 ml kunstvoeding/.test(await tekst(p, "#laatste-detail")), await tekst(p, "#laatste-detail"));
+ok("laatste voeding: 2 u 00 geleden, om 14:00", (await tekst(p, "#laatste-sinds")) === "2 u 00 geleden" && /om 14:00 · 110 ml kunstvoeding/.test(await tekst(p, "#laatste-detail")), await tekst(p, "#laatste-detail"));
 ok("geen regel 'afgelopen 24 uur' meer", !(await p.$("#laatste-ritme")));
 ok("geen cel 'verwacht' meer", !(await p.$("#v-verwacht")));
 let v = await cel("#v-streef");
