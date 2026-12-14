@@ -35,7 +35,7 @@ ok("uitgeklapt: lijstje met icoon per regel, eindigt met bedtijd", regels.length
 const lijsttekst = await tekst(p, "#ritme-lijst");
 ok("onderaan de richtlijn", lijsttekst.endsWith("Richtlijn op basis van leeftijd; volg de signalen van je kind."), lijsttekst);
 ok("op basis van: 10 weken, profiel en waarden", /Bij 10 weken \(6 tot 12 weken\): wakker 1 u 15, fles elke 3 u 15, dutje 1 u 00\./.test(lijsttekst), lijsttekst);
-ok("geen streepjes (en-dash of em-dash)", !/[–—]/.test(await tekst(p, "#ritme")));
+ok("geen streepjes (en-dash of em-dash)", !/[\u2013\u2014]/.test(await tekst(p, "#ritme")));
 ok("geen horizontale scroll uitgeklapt", await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 await shot(p, ".laatste", "ritme-open");
 
