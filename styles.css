@@ -134,7 +134,8 @@ main { max-width: 560px; margin: 0 auto; padding: 0 16px; }
 /* dun lijntje tussen de iconen: de dag als tijdlijn */
 .ri:not(:last-child)::after { content: ""; position: absolute; left: 7.5px; top: 23px; bottom: -9px; width: 1px; background: var(--lijn); }
 .ri svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.ri.fles svg { color: var(--kunst); }
+.ri.fles svg, .ri.laat svg { color: var(--kunst); }
+.ri.laat { color: var(--zacht); }
 .ri.dutje svg, .ri.bedtijd svg { color: var(--slaap); }
 .ri.bedtijd svg .vol { fill: currentColor; stroke: none; }
 .ri span { min-width: 0; }

@@ -1,5 +1,5 @@
 // Service worker: app werkt ook zonder verbinding. Verhoog VERSIE bij elke release.
-const VERSIE = "v67";
+const VERSIE = "v68";
 const SHELL = [
   "./",
   "index.html",

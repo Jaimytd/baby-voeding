@@ -33,7 +33,7 @@ await shot(p, ".laatste", "ritme-dicht");
 await p.click("#ritme-kop");
 await p.waitForTimeout(200);
 const regels = await regelsVan(p);
-ok("uitgeklapt: laatste fles (grijs), per fles één keer wegleggen, twee flessen, bedtijd", regels.join(", ") === "fles geweest|Laatste fles|140 ml|13:00, dutje|Wegleggen||rond 14:00, fles|Fles||16:45, dutje|Wegleggen||rond 17:45, fles|Fles||rond 20:45, bedtijd|Bedtijd||rond 21:00", regels.join(", "));
+ok("uitgeklapt: laatste fles (grijs), per fles één keer wegleggen, bedtijd binnen het bereik", regels.join(", ") === "fles geweest|Laatste fles|140 ml|13:00, dutje|Wegleggen||rond 14:00, fles|Fles||16:45, dutje|Wegleggen||rond 17:45, bedtijd|Bedtijd||rond 20:00", regels.join(", "));
 ok("de volgende fles is dezelfde tijd als de cel bij 4 u", regels.includes(`fles|Fles||${await tekst(p, "#v-streef b")}`) && regels.includes("fles|Fles||16:45"), regels.join(", "));
 ok("uitgeklapt: kop alleen de titel", !(await p.$eval("#ritme-kort", (e) => getComputedStyle(e).visibility === "visible")));
 const tijden = await p.$$eval("#ritme-lijst .ri b", (x) => x.map((e) => Math.round(e.getBoundingClientRect().right)));
@@ -79,7 +79,7 @@ await post(G2, { type: T("slaap"), tijd: I(op(D, 11, 40)), eind: N, door: T("Ais
 await p.waitForTimeout(600);
 {
   const regels = await regelsVan(p);
-  ok("slaapt: geen wegleggen meer voor de fles van 13:45, daarna wel", regels.join(", ") === "fles geweest|Laatste fles|140 ml|10:00, fles|Fles||13:45, dutje|Wegleggen||rond 14:45, fles|Fles||rond 17:45, bedtijd|Bedtijd||rond 19:00", regels.join(", "));
+  ok("slaapt: geen wegleggen meer voor de fles van 13:45, daarna wel", regels.join(", ") === "fles geweest|Laatste fles|140 ml|10:00, fles|Fles||13:45, dutje|Wegleggen||rond 14:45, fles|Fles||rond 17:45, bedtijd|Bedtijd||rond 19:00, laat|Late fles|optioneel|rond 21:45", regels.join(", "));
 }
 await p.click("#ritme-kop");
 ok("slaapt, ingeklapt: Slaapt · fles om 13:45", (await tekst(p, "#ritme-kort")) === "Slaapt · fles om 13:45", await tekst(p, "#ritme-kort"));
@@ -96,6 +96,25 @@ await ctx.close();
 ({ p, ctx } = await telefoon(b, { gezin: G2, datum: `${D}T12:00:00+01:00`, opslag: { ...uit, ritmeOpen: true }, schema: "dark", fouten }));
 await p.waitForTimeout(600);
 await shot(p, ".laatste", "ritme-donker");
+
+await ctx.close();
+
+// 3 maanden en een week: na een nachtfles nog geen dagplan; een fles om 20:00 geeft een late bedtijd.
+const G3 = G + "c";
+await zetKind(G3, "Lenna", "2026-09-07");
+await fles(G3, op(D, 3), 150);
+({ p, ctx } = await telefoon(b, { gezin: G3, datum: `${D}T06:30:00+01:00`, opslag: { ...uit, ritmeOpen: true }, fouten }));
+await p.waitForTimeout(600);
+ok("nachtfles: ochtend, ritme volgt na de eerste fles", (await tekst(p, "#ritme-kort")) === "Ochtend · ritme volgt na de eerste fles" && !(await zichtbaar(p, "#ritme-lijst")), await tekst(p, "#ritme-kort"));
+await fles(G3, op(D, 20), 150);
+await ctx.clock.setFixedTime(new Date(`${D}T20:05:00+01:00`));
+await p.waitForTimeout(800);
+await opnieuw(p);
+{
+  const regels = await regelsVan(p);
+  ok("fles om 20:00: bedtijd 20:30, later dan het bereik", regels.join(", ") === "fles geweest|Laatste fles|150 ml|20:00, bedtijd|Bedtijd|later dan 20:00|rond 20:30", regels.join(", "));
+}
+await shot(p, ".laatste", "ritme-laat");
 
 ok("geen JS-fouten", fouten.length === 0, fouten.join(" | "));
 await eind(b);
