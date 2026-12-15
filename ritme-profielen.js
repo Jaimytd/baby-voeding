@@ -29,8 +29,11 @@ export const OVERGANG_DAGEN = 7;
 export const EINDE_ZONDER_BEDTIJD = "22:00";
 // Voor dit tijdstip is het nog nacht: dan alleen de volgende fles.
 export const OCHTEND = "06:00";
-// Een moment om weg te leggen dat langer dan dit (minuten) voorbij is, is waarschijnlijk al gebeurd.
-export const VOORBIJ_NA = 30;
+// Een wegleg-moment dat langer dan dit (minuten) voorbij is, krijgt erbij wanneer het was.
+export const VOORBIJ_NA = 15;
+// Een gemist wegleg-moment blijft staan zolang er voor de volgende fles nog een dutje van zoveel
+// minuten in past (plus het wakker worden voor de fles).
+export const KORTSTE_DUTJE = 30;
 // Een wegleg-moment minder dan zoveel minuten voor de vroegste bedtijd is de bedtijd zelf: een dutje
 // zo laat vervalt.
 export const BED_MARGE = 60;

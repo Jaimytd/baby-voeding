@@ -7,7 +7,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const PRESETS = { kolf: [35, 70, 105, 140, 175], kunst: [35, 70, 105, 140, 165], kolfL: [20, 40, 60], kolfR: [20, 40, 60] };
 const DAGEN_ZICHTBAAR_START = 7;
 const DAG = 864e5;
-const APP_VERSIE = "69";
+const APP_VERSIE = "70";
 
 // ---------- opslag van voorkeuren ----------
 const ls = {
@@ -1763,7 +1763,7 @@ function renderRitme() {
   const eerste = rij("fles", ml ? "Laatste fles" : "Laatste voeding", ml ? `${ml} ml` : "", uurMin(laatste.tijd), " geweest");
   // Een bedtijd na het bereik voor haar leeftijd (na een late fles) en de late fles zelf krijgen een woordje uitleg.
   const bedTot = r.profiel.bedtijd && `${String(Math.floor(r.profiel.bedtijd[1] / 60)).padStart(2, "0")}:${String(Math.round(r.profiel.bedtijd[1] % 60)).padStart(2, "0")}`;
-  const detail = (i) => (i.soort === "laat" ? "optioneel" : i.laat ? `later dan ${bedTot}` : "");
+  const detail = (i) => (i.soort === "laat" ? "optioneel" : i.laat ? `later dan ${bedTot}` : i.was ? `was rond ${uurMin(i.was)}` : "");
   const rest = r.items.map((i) => rij(i.soort, RITME_WOORD[i.soort], detail(i), tijdVan(i)));
   const voet = [leeftijdTekst(), r.bedtijdFlexibel && "bedtijd nog flexibel", "richtlijn, volg de signalen van je kind"].filter(Boolean).join(" · ");
   lijst.innerHTML = `<ol class="ritme-items">${eerste}${rest.join("")}</ol><p class="klein-grijs">${esc(voet)}</p>`;

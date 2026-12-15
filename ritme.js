@@ -2,7 +2,7 @@
 // Per fles één cyclus: fles, wakker, wegleggen. Alleen rekenen, geen scherm: de app laat het
 // zien. Alle tijden in milliseconden.
 import {
-  PROFIELEN, OVERGANG_DAGEN, EINDE_ZONDER_BEDTIJD, OCHTEND, VOORBIJ_NA, BED_MARGE, DUTJE_DUUR,
+  PROFIELEN, OVERGANG_DAGEN, EINDE_ZONDER_BEDTIJD, OCHTEND, VOORBIJ_NA, KORTSTE_DUTJE, BED_MARGE, DUTJE_DUUR,
   FLES_VOOR_BED, FLESSEN_VOORUIT, LATE_FLES, MAX_SINDS_FLES, WAKKER_VOOR_FLES, VOORSPRONG,
 } from "./ritme-profielen.js";
 
@@ -53,10 +53,11 @@ export function profielOp(geboren, nu) {
 //   slaaptSinds          begin van een slaap die nu loopt (als die gelogd is), of 0
 //   interval             tijd tussen voedingen (ms), het streefdoel van de ouders; 0 = midden van het profiel
 // Uitkomst: null (geen geboortedatum), { status: "log" }, of { status: "dag" | "nacht" | "ochtend", ... }.
-// Elk item: { soort: "fles" | "dutje" | "bedtijd" | "laat", tijd, nu, exact?, laat? }. Dutje is het
+// Elk item: { soort: "fles" | "dutje" | "bedtijd" | "laat", tijd, nu, exact?, laat?, was? }. Dutje is het
 // moment om haar weg te leggen, "laat" een optionele late fles na bedtijd. Tijden op een kwartier,
 // behalve de eerstvolgende fles: die volgt exact uit de laatste voeding, net als de cel "volgende
-// fles". nu = het moment is er. Een bedtijd met laat = true valt na het bereik van het profiel.
+// fles". nu = het moment is er; was = wanneer een voorbij wegleg-moment eigenlijk was. Een bedtijd
+// met laat = true valt na het bereik van het profiel.
 export function maakRitme({ nu, geboren, laatsteVoeding, slaaptSinds = 0, interval: gekozen = 0 }) {
   if (!geboren || nu < geboren) return null;
   if (!laatsteVoeding || nu - laatsteVoeding > MAX_SINDS_FLES * MIN) return { status: "log" };
@@ -108,9 +109,14 @@ export function maakRitme({ nu, geboren, laatsteVoeding, slaaptSinds = 0, interv
       }
       break;
     }
-    // Al gebeurd (lang voorbij) of ze slaapt al sinds deze fles: niet meer tonen.
-    const gebeurd = neer < nu - VOORBIJ_NA * MIN || (slaaptSinds && slaaptSinds >= fles);
-    if (!gebeurd) items.push({ soort: "dutje", tijd: neer <= nu ? nu : kwartier(neer), nu: neer <= nu });
+    // Voorbij: blijft staan ("nu", met wanneer het was) zolang er voor de volgende fles nog een kort
+    // dutje in past. Slaapt ze al sinds deze fles (gelogd), dan niet meer tonen.
+    const teLaat = neer <= nu && nu > volgende - (WAKKER_VOOR_FLES + KORTSTE_DUTJE) * MIN;
+    const gebeurd = teLaat || (slaaptSinds && slaaptSinds >= fles);
+    if (!gebeurd) {
+      items.push(neer > nu ? { soort: "dutje", tijd: kwartier(neer), nu: false }
+        : { soort: "dutje", tijd: nu, nu: true, ...(neer < nu - VOORBIJ_NA * MIN && { was: kwartier(neer) }) });
+    }
     // Komt de volgende fles pas na de laatste bedtijd, dan na dit dutje naar bed en is dat de late fles.
     if (bed && volgende >= bed[1]) {
       bedtijd = binnen(Math.max(neer, nu) + (DUTJE_DUUR * MIN + W), bed);

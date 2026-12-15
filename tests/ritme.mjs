@@ -28,13 +28,22 @@ ok("volgende fles exact: 13:00 + 4 u - kwartier = 16:45", r.volgendeFles.exact &
 ok("per fles één keer wegleggen, dan bedtijd binnen het bereik", lijst(r) === "dutje 14:00, fles 16:45, dutje 17:45, bedtijd 20:00", lijst(r));
 ok("nooit twee keer wegleggen achter elkaar", !/dutje [^,]+, dutje/.test(lijst(r)), lijst(r));
 
-// De situatie van 16:08 met de fles om 14:32 (12 weken): wegleggen was 15:37, ruim een half uur
-// voorbij en dus waarschijnlijk al gebeurd. Dan de fles en bedtijd.
+// De situatie van 16:08 met de fles om 14:32 (12 weken): wegleggen was 15:37. Dat blijft staan
+// als "nu", met wanneer het was, zolang er voor de fles van 18:17 nog een half uur dutje in past.
 const twaalfWeken = t("2026-09-21T12:00");
 r = maakRitme({ nu: op("16:08"), geboren: twaalfWeken, laatsteVoeding: op("14:32"), interval: VIER });
-ok("16:08: wegleggen van 15:37 is voorbij, fles 18:17, bedtijd rond 19:15, late fles", lijst(r) === "fles 18:17, bedtijd 19:15, laat 22:15", lijst(r));
+ok("16:08: wegleggen van 15:37 blijft staan als nu, fles 18:17, bedtijd rond 19:15, late fles", lijst(r) === "dutje nu, fles 18:17, bedtijd 19:15, laat 22:15" && hm(r.items[0].was) === "15:30", lijst(r));
+r = maakRitme({ nu: op("17:38"), geboren: twaalfWeken, laatsteVoeding: op("14:32"), interval: VIER });
+ok("17:38: geen half uur dutje meer voor de fles van 18:17, dan weg", lijst(r) === "fles 18:17, bedtijd 19:15, laat 22:15", lijst(r));
+// Fles 06:25: wegleggen rond 07:30; om 09:00 nog steeds (fles 10:10), om 09:31 niet meer.
+r = maakRitme({ nu: t("2026-12-15T09:00"), geboren: twaalfWeken, laatsteVoeding: t("2026-12-15T06:25"), interval: VIER });
+ok("09:00, fles 06:25: wegleggen nu, was rond 07:30", r.items[0].soort === "dutje" && r.items[0].nu && hm(r.items[0].was) === "07:30", lijst(r));
+r = maakRitme({ nu: t("2026-12-15T09:31"), geboren: twaalfWeken, laatsteVoeding: t("2026-12-15T06:25"), interval: VIER });
+ok("09:31: te laat voor een dutje voor de fles van 10:10", r.items[0].soort === "fles", lijst(r));
 r = maakRitme({ nu: op("16:00"), geboren: twaalfWeken, laatsteVoeding: op("14:32"), interval: VIER });
-ok("16:00: wegleggen nu (23 minuten over tijd)", lijst(r) === "dutje nu, fles 18:17, bedtijd 19:15, laat 22:15", lijst(r));
+ok("16:00: wegleggen nu (23 minuten over tijd)", lijst(r) === "dutje nu, fles 18:17, bedtijd 19:15, laat 22:15" && hm(r.items[0].was) === "15:30", lijst(r));
+r = maakRitme({ nu: op("15:45"), geboren: twaalfWeken, laatsteVoeding: op("14:32"), interval: VIER });
+ok("15:45: net voorbij, nog geen was erbij", r.items[0].nu && !r.items[0].was, lijst(r));
 
 // Ochtend: twee flessen vooruit, daarna alleen de bedtijd.
 r = maakRitme({ nu: op("07:00"), geboren: tienWeken, laatsteVoeding: op("06:30"), interval: VIER });

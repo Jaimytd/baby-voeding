@@ -54,6 +54,19 @@ await p.reload();
 await p.waitForTimeout(600);
 ok("dichtgeklapt blijft dicht", !(await zichtbaar(p, "#ritme-lijst")));
 
+// Wegleggen gemist (14:05): blijft staan als "nu", met wanneer het was.
+await ctx.clock.setFixedTime(new Date(`${D}T14:40:00+01:00`));
+await opnieuw(p);
+ok("gemist, ingeklapt: Wegleggen nu", (await tekst(p, "#ritme-kort")) === "Wegleggen nu · fles om 16:45", await tekst(p, "#ritme-kort"));
+await p.click("#ritme-kop");
+await p.waitForTimeout(200);
+{
+  const regels = await regelsVan(p);
+  ok("gemist, uitgeklapt: was rond 14:00", regels[1] === "dutje|Wegleggen|was rond 14:00|nu", regels.join(", "));
+}
+await shot(p, ".laatste", "ritme-gemist");
+await p.click("#ritme-kop");
+
 // Langer dan 5 uur geen fles: alleen de vraag om een flesje te loggen, niet uit te klappen.
 await ctx.clock.setFixedTime(new Date(`${D}T18:05:00+01:00`));
 await opnieuw(p);
